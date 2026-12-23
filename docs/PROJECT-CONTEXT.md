@@ -7,8 +7,8 @@
 | Baseline | `0.1.0-alpha` |
 | Target | Borderlands GOTY Enhanced on Windows |
 | Framework | Borderlands PythonSDK with Willow1 Mod Manager |
-| Development root | `O:\Python\Pandora-Reforged` |
-| Repository | [RuffTrigger/Pandora-Reforged](https://github.com/RuffTrigger/Pandora-Reforged), private, default branch `main` |
+| Development root | Local checkout outside the installed game directory |
+| Repository | [RuffTrigger/Pandora-Reforged](https://github.com/RuffTrigger/Pandora-Reforged), public by owner authorization, default branch `main` |
 | License | Owner decision pending |
 
 The goal is an original ARPG loot system that uses vanilla weapon generation wherever viable. Each eligible new weapon must carry results from its own independent roll. The results must follow the individual weapon across saves, restarts, storage, re-equipping and player transfers, including when two weapons have identical vanilla parts, levels and stats.

@@ -11,4 +11,4 @@ Version `0.1.0-alpha` is the project baseline. This checkout contains Phase 01A 
 - [Phase 01A technical discovery](docs/PHASE-01-TECHNICAL-DISCOVERY.md)
 - [Phase 01 acceptance](docs/PHASE-01-ACCEPTANCE.md)
 
-Development takes place in `O:\Python\Pandora-Reforged`. Future Willow1 packages will be generated in `dist/` for separate installation. The owner will choose the project license.
+Keep the development checkout separate from the installed game. The [GitHub repository](https://github.com/RuffTrigger/Pandora-Reforged) is public. Future Willow1 packages will be generated in `dist/` for separate installation. The owner will choose the project license.

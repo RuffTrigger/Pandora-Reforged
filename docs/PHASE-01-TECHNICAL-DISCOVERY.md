@@ -10,7 +10,7 @@ This report distinguishes installed package declarations, existing runtime logs,
 
 | Check | Observation |
 | --- | --- |
-| Game | Steam app `729040`, build `9171464`, installed at `B:\SteamLibrary\steamapps\common\BorderlandsGOTYEnhanced` |
+| Game | Steam app `729040`, build `9171464`, installed under `steamapps\common\BorderlandsGOTYEnhanced` |
 | Executable | `Binaries\Win64\BorderlandsGOTY.exe`, file and product version `1.5.0.0` |
 | SDK loader | `Binaries\Win64\dinput8.dll`, version `1.0.7.0` (`42fe3a36`) |
 | Native SDK | `unrealsdk` `3.2.0` (`b1852aa4`) |
@@ -21,7 +21,7 @@ This report distinguishes installed package declarations, existing runtime logs,
 | Configuration | `unrealsdk.toml` points to `sdk_mods\__main__.py` and sets `sdk_mods` as the `pyexec` root. No `unrealsdk.user.toml` was present. The settings directory contains `python-sdk.json`. |
 | Git | Git for Windows `2.45.1.windows.1`. The previously empty workspace was initialized on `main`. Git's ownership check reports an Administrators-owned workspace. Repository commands used an exact-path, per-command `safe.directory` setting. |
 | GitHub CLI and authentication | `gh` was absent from `PATH` and the standard locations checked. The configured Git Credential Manager sign-in authenticated to GitHub's HTTPS API as `RuffTrigger`. |
-| GitHub | The [private repository](https://github.com/RuffTrigger/Pandora-Reforged) was created empty. The API confirmed owner, private visibility, default branch `main`, and zero branches. Local `origin` points at the HTTPS Git URL. The initial local baseline is ready for the separate push approval. |
+| GitHub | The owner made [RuffTrigger/Pandora-Reforged](https://github.com/RuffTrigger/Pandora-Reforged) public and authorized the initial push after review. The API confirmed the owner, public visibility, default branch `main`, and zero branches before publication. Local `origin` points at the HTTPS Git URL. |
 
 The installed December 23, 2026 SDK log records selection of the Enhanced hook, `ProcessEvent` and `CallFunction` detours, Python bindings startup, `Tilde` console activation, Console Mod Menu initialization and Loot Radar loading. Game and SDK configuration were inspected read-only. No player saves were opened. The desktop automation process failed to start with Windows security-environment error `0x8007000F`, so fresh in-game probes and lifecycle traces are unavailable in this run. [Installed manager revision](https://github.com/bl-sdk/willow1-mod-manager/commit/7a4e357332574f821178d725df66f7c7aab22248) · [Native SDK revision](https://github.com/bl-sdk/unrealsdk/tree/b1852aa440277afcce8a13566b5487aeae5a7ae9) · [Python bindings revision](https://github.com/bl-sdk/pyunrealsdk/tree/c72c5558473bfa1f1cbc9c9113efb2a02251e656)
 

@@ -49,6 +49,10 @@ saves/
 /runtime/
 /logs/
 /backups/
+*.bak
+*.old
+unrealsdk*.txt
+*-diagnostics.jsonl
 
 # Local configuration and credentials
 .env
@@ -56,5 +60,11 @@ saves/
 *.pem
 *.pfx
 *.key
+*.p12
+*.ppk
 credentials.json
+credentials*.json
+secrets*.json
+.git-credentials
+.netrc
 unrealsdk.user.toml
