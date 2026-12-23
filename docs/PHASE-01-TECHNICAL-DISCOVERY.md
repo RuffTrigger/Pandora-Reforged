@@ -1,0 +1,100 @@
+# Phase 01A technical discovery
+
+## Decision
+
+**Persistent randomization is blocked.** The installed build exposes candidate loot, weapon, save and replication boundaries. The built-in weapon serial is derived from weapon definition data. Two identical definitions can therefore collide, and the inspected native save and replication structures expose no verified item-bound identity for distinguishing them. Establishing a supported carrier across save, stash and ownership transfer is the gate for gameplay work.
+
+This report distinguishes installed package declarations, existing runtime logs, and observations still required in a live session. Named functions below were checked against this installation's exports or directly identified in installed mod source. Static declarations and flags do not establish which calls fire, their order, or what ultimately reaches a receiving client.
+
+## Environment and repository
+
+| Check | Observation |
+| --- | --- |
+| Game | Steam app `729040`, build `9171464`, installed at `B:\SteamLibrary\steamapps\common\BorderlandsGOTYEnhanced` |
+| Executable | `Binaries\Win64\BorderlandsGOTY.exe`, file and product version `1.5.0.0` |
+| SDK loader | `Binaries\Win64\dinput8.dll`, version `1.0.7.0` (`42fe3a36`) |
+| Native SDK | `unrealsdk` `3.2.0` (`b1852aa4`) |
+| Python bindings | `pyunrealsdk` `1.10.0` (`c72c5558`) |
+| Embedded Python | Windows x64 CPython `3.14.6`, from `python314.dll` metadata |
+| Manager | Willow1 Mod Manager `2.3` (`7a4e3573`), Firehawk, with Willow1 Mod Menu `1.2` |
+| SDK locations | Game root `sdk_mods\`; loader settings and log in `Binaries\Win64\Plugins\` |
+| Configuration | `unrealsdk.toml` points to `sdk_mods\__main__.py` and sets `sdk_mods` as the `pyexec` root. No `unrealsdk.user.toml` was present. The settings directory contains `python-sdk.json`. |
+| Git | Git for Windows `2.45.1.windows.1`. The previously empty workspace was initialized on `main`. Git's ownership check reports an Administrators-owned workspace. Repository commands used an exact-path, per-command `safe.directory` setting. |
+| GitHub CLI and authentication | `gh` was absent from `PATH` and the standard locations checked. The configured Git Credential Manager sign-in authenticated to GitHub's HTTPS API as `RuffTrigger`. |
+| GitHub | The [private repository](https://github.com/RuffTrigger/Pandora-Reforged) was created empty. The API confirmed owner, private visibility, default branch `main`, and zero branches. Local `origin` points at the HTTPS Git URL. The initial local baseline is ready for the separate push approval. |
+
+The installed December 23, 2026 SDK log records selection of the Enhanced hook, `ProcessEvent` and `CallFunction` detours, Python bindings startup, `Tilde` console activation, Console Mod Menu initialization and Loot Radar loading. Game and SDK configuration were inspected read-only. No player saves were opened. The desktop automation process failed to start with Windows security-environment error `0x8007000F`, so fresh in-game probes and lifecycle traces are unavailable in this run. [Installed manager revision](https://github.com/bl-sdk/willow1-mod-manager/commit/7a4e357332574f821178d725df66f7c7aab22248) · [Native SDK revision](https://github.com/bl-sdk/unrealsdk/tree/b1852aa440277afcce8a13566b5487aeae5a7ae9) · [Python bindings revision](https://github.com/bl-sdk/pyunrealsdk/tree/c72c5558473bfa1f1cbc9c9113efb2a02251e656)
+
+The installed packages included the manager components `console_mod_menu`, `keybinds`, `mods_base`, `ui_utils` and `willow1_mod_menu`, plus Loot Radar `1.3.2`, First Person Body `1.3.2`, Memory Leak Patch `0.2.2` and an archive labeled FPS Fixes `1.2.0`. The existing log confirms that the manager ignored `FPSFixes-1.2.0.sdkmod` because its packaging failed validation. Loot Radar is the direct overlap for pickup and UI observation. First Person Body and Memory Leak Patch merit a baseline comparison during approved QA. Archive presence by itself gives no enablement status.
+
+## Confirmed SDK mechanisms
+
+- Installed stubs expose `unrealsdk.find_class`, `find_object`, `find_all`, `find_enum`, and `UStruct._fields()` and `_find()`. Reflected objects and wrapped structs expose fields, and bound functions expose call parameters. Use the `unrealsdk.hooks` pre/post API or the manager's `mods_base.hook` with a fully qualified function path. Hook availability must be checked for each actual call path. [Python bindings source](https://github.com/bl-sdk/pyunrealsdk/tree/c72c5558473bfa1f1cbc9c9113efb2a02251e656)
+- The SDK supplies console `py`, `pyexec`, Python logging and `Plugins\unrealsdk.log`. Its documented development tools also include optional debugpy and IPython/Jupyter. The BL1E SDK source shows that the interactive console handler saves command history through `SaveConfig`. A future inspection run that must preserve game config should use an already available supported debugging session or obtain owner approval for the console-history write before using interactive `py`. [Developer debugging guide](https://bl-sdk.github.io/developing/getting_started/) · [BL1E console implementation](https://github.com/bl-sdk/unrealsdk/blob/b1852aa440277afcce8a13566b5487aeae5a7ae9/src/unrealsdk/game/bl1e/console.cpp)
+- A future `PandoraReforged.sdkmod` can use `PandoraReforged/__init__.py` within its single matching root folder. This matches the installed manager's validation and the published package format. Version `0.1.0a0` in the repository's Python metadata represents `0.1.0-alpha`. [Willow1 installation](https://bl-sdk.github.io/willow1-mod-db/) · [SDK packaging guide](https://bl-sdk.github.io/developing/releasing_your_mod/)
+
+## Installed hook candidates
+
+The investigation read `WillowGame.u` and `Engine.u` under `WillowGame\CookedPC` in memory. The UE3 `594/58` package export tables contained 45,907 and 34,511 exports respectively, with name, import, export and dependency offsets checked. Function and property evidence below comes from declared owners, parameter flags and types, or replication flags. No package contents were copied into the repository. [UE3 export format reference](https://github.com/gildor2/UEViewer/blob/a0bfb468d42be831b126632fd8a0ae6b3614f981/Unreal/UnrealPackage/UnPackage3.cpp) · [Function flag layout reference](https://github.com/EliotVU/Unreal-Library/blob/ff7cfad9d04b47d2535be39f125690c79e5745fc/src/Core/Classes/UFunction.cs)
+
+| Boundary | Installed declarations | What a live trace must establish |
+| --- | --- | --- |
+| Loot pool | `WillowGame.ItemPool:SpawnBalancedInventoryFromPool` returns a boolean. Inputs include `Definition` of type `ItemPoolDefinition`, `GameStage`, `AwesomeLevel`, `ContextSource`, output array `SpawnedInventory` and optional `OuterPoolChance`. `SpawnBalancedInventoryFromInventoryBalanceDefinition` is a second export on the same class. | Whether the post-hook gets each finalized weapon, whether nested pools cause duplicate observations, and how to identify enemy/chest provenance. |
+| Enemy loot | `WillowGame.WillowAIPawn:Died`, `WillowGame.WillowPawn:DropPawnItems`, and `WillowGame.WillowPawn:AddPoolItems`. | Which hooks observe newly generated drops, enemy inventory created earlier, and death paths that furnish no new weapon. A death event alone cannot establish one new roll per weapon. |
+| Chest loot | `WillowGame.Behavior_SpawnItems:ApplyBehaviorToContext` with an `ItemPoolList` on the behavior, and `WillowGame.WillowInteractiveObject:GetDroppedLoot`, `GetAttachedLoot`, and `UsedBy`. Both loot getters expose a `SpawnedLoot` output array. | Which supported chest paths call these functions, whether loot is attached or dropped first, and whether event context differentiates chests from other interactives. |
+| Weapon initialization | `WillowGame.WillowWeapon:InitializeFromDefinitionData` takes `NewDefinitionData`, `InAdditionalQueryInterfaceSource` and optional `bForceSelectNameParts`. `InitializeInternal` and `ApplyAllWeaponAttributeEffects` are separate functions. | When the baseline stabilizes and which calls rebuild it after equip, save-load, or replication. Initialization can be observed independently of generation. |
+| World pickup and player drop | `WillowGame.WillowPickup:InitializeFromInventory(InInv, InInstigator, bEnablePickup)`, `WillowGame.WillowPickup:GiveTo(P, bReady)`, and `WillowGame.WillowWeapon:DropFrom`. The installed Loot Radar uses `GiveTo` and `SpawnPickupParticles` for pickup observation. | What provenance survives on the pickup; whether pickup creation and repickup share paths with generated loot. |
+| Inventory and stash | `WillowGame.WillowInventoryManager:AddBackpackInventory`, `InventoryReadied`, `InventoryUnreadied`, `Stash_PutWeapon(WWeapon)`, and `Stash_Get(Inv)`. | Whether a transition moves a live object or reconstructs it and which fields survive. |
+| Save and load | `WillowGame.WillowPlayerController:SaveWeaponProfileData`, `ApplyWeaponProfileData`, and `WillowGame.WillowSaveGameManager:SaveGame` and `LoadGame`. `WillowWeapon:GetMemento` and `CreateWeaponFromMemento` provide another reconstruction path. | Weapon/owner data that is retained through actual character saves, reloads and map changes, and whether the memento participates in a given path. |
+| Item card | `WillowGame.WillowWeapon:GetInventoryStatNumberData` and `GetInventoryStatTextData`, plus `ReplicatedWeaponCardModifierValues`. | Which card paths read cached values, recalculate by definition, or use replicated modifiers. Inventory, comparison and ground views need individual checks. |
+
+The loot pool post-hook is the leading tracing candidate. Correlate its result with positive enemy or chest evidence and then with pickup creation. In an approved runtime trace, sample the same vanilla weapon from creation to inventory, a player drop, a chest with early attachment, an enemy with a pre-existing equipped weapon and a save reconstruction. Include also a nonweapon drop, a vendor or mission weapon and two identical base weapons to verify exclusions and identity handling. A blanket hook on pickup or initialization is insufficient for source classification.
+
+## Individual weapon attributes
+
+There are per-instance properties on `WillowWeapon` and its `Engine.Weapon` parent, including base-value fields and modifier stacks for several stats. The installed package declares network flags on some effective fields. These declarations establish potential integration points. Safe writes, recalculation order, authoritative damage and card parity require runtime tests. As a secondary check, published Gear Score source reads `InstantHitDamage`, `FireInterval` and `ClipSize` from a weapon, and published No Reload distinguishes `ClipSize` from the current `ReloadCnt`. [Gear Score source](https://github.com/EerieGoesD/borderlands-1-goty-mods/blob/f6385f1619d56a488bd4340d1d8c8ed8b611d8c2/GearScore/__init__.py) · [No Reload source](https://github.com/EerieGoesD/borderlands-1-goty-mods/blob/f6385f1619d56a488bd4340d1d8c8ed8b611d8c2/NoReload/__init__.py)
+
+| Attribute | Candidate and verification need |
+| --- | --- |
+| Damage | `Engine.Weapon.InstantHitDamage` and `WillowWeapon.NormalizedInstantHitDamage` are separate instance floats. Trace hitscan and projectile damage consumers and separate per-projectile damage from pellet count and target modifiers. Limit an initial experiment to firing paths supported by evidence. |
+| Fire rate | `Engine.Weapon.FireInterval` and `GetFireInterval(FireModeNum)` expose interval data. Validate burst and alternate firing. A positive shots-per-second multiplier maps to the baseline interval divided by that multiplier. |
+| Magazine capacity | `WillowWeapon.ClipSize` is an integer with a base field and modifier stack. `ReloadCnt` is separate. Verify displayed and effective capacity, with current ammo and inventory behavior preserved during recalculation. |
+| Accuracy | `AimError`, `PerShotAccuracyImpulse` and `AddSpread` are candidates. Compare card accuracy to actual spread under controlled conditions. |
+| Reload speed | `ReloadTime`, `StartReload` and `ReloadDone` offer trace points. Measure the effect on reload completion. |
+| Critical damage | `WillowPlayerController.CurrentInstantHitCriticalHitBonus` is controller-scoped. Published Gear Score also reads weapon part effects. A unique weapon-bound gameplay integration point remains unverified. |
+| Recoil | `AddSpread` and `GetAdjustedAim` are weapon functions. The controller also holds weapon kick state. Separate shot dispersion from camera kick when measuring impact. |
+| Projectile velocity | `WillowWeapon.ProjectileSpeedMultiplier` is an instance float; its authoritative use for each projectile family remains unverified. |
+| Elemental damage | `StaticGetWeaponDamageType`, `TechLevel`, the weapon tech pool and effect data are candidates for classification. A safe per-instance damage path remains unverified. |
+| Elemental effect chance | The Gear Score source inspects tech abilities and proc-related data. Resolve the real firing and resource conditions before attempting a per-instance chance change. |
+
+## Weapon identity and save compatibility
+
+The installed `WillowWeapon:GetInventorySerialNumber()` bytecode calls `StaticGetInventorySerialNumber` with the current `DefinitionData`. The static function's only declared input data is `WillowWeaponTypes.WeaponDefinitionData`. Its fields describe type, balance, manufacturer, grade and parts. The serial has no verified per-instance discriminator and is unsuitable as the sole key for identical weapons.
+
+`WillowWeaponTypes.WeaponMemento` adds game stage, awesome level, equipped/drop state, stored ammo, and lock/junk flags to the definition components. `PlayerProfile.WeaponProfileData` has stored ammo, quick slot, definition data and lock/junk flags. Those are vanilla fields with existing semantics. The independent Enhanced-aware WillowTree parser reads weapon records as 14 definition strings plus gameplay values such as ammo, level, quality and equipped slot, with additional revision handling and a distinct DLC bank record parser. This corroborates the inspected structures and leaves undocumented native data unverified. No game save was used as evidence. [Enhanced save reader](https://github.com/Nicolas-Constanty/WillowTreeBLDEnhanced/blob/8382be2368de2fc7119707d7ae5e856965912eee/WillowTree%23/WillowSaveGame.cs#L860) · [Bank record reader](https://github.com/Nicolas-Constanty/WillowTreeBLDEnhanced/blob/8382be2368de2fc7119707d7ae5e856965912eee/WillowTree%23/WillowSaveGame.cs#L1657)
+
+| Identity option | Finding |
+| --- | --- |
+| Vanilla serial, definition fingerprint, name or type | Useful for diagnosing the base item. Different copies with identical definition data can share the same value. |
+| Runtime object instance or inventory position | Useful for correlating observations within one process or operation. Neither is a durable binding through reload, storage and transfer. |
+| Native per-instance metadata | Preferred if a documented, round-trippable carrier can be shown to preserve both uniqueness and legitimate vanilla semantics. The inspected definition, memento and profile shapes expose no such field. |
+| Generated UUID plus external storage | A UUID can identify a roll record only after a supported item-bound carrier can reunite it with the same weapon. A local sidecar alone loses the association on reconstructing identical weapons and cannot follow an ownership transfer to a different save. |
+
+If an identity carrier is found, prove it with two identical vanilla weapons through repeat load, full restart, map change, equip, drop, stash, trade and the receiving client's standalone restart. Hold existing inventory and saves as controls. Prefer supported serialization, keep validation enabled, back up disposable saves, and leave the save format untouched unless the owner approves a tested compatible change. For an approved sidecar, use versioned records, atomic updates, validated recovery and explicit transfer. Missing, corrupt or ambiguous records must leave vanilla behavior intact without rerolling or rebinding. Behavior with the mod disabled requires a separate save round trip.
+
+## Multiplayer authority and replication
+
+- `Engine.WorldInfo.NetMode` and `Engine.Actor.Role`/`RemoteRole` are declared in the installed package. The names `NM_Standalone`, `NM_ListenServer`, `NM_DedicatedServer`, `NM_Client` and `ROLE_Authority` were verified in the enum exports. Gate a future generator using world mode and authority at the actual source actor. A local controller or client-side actor can exist on a client, so an actor observation alone is insufficient. Verify the values in standalone, as host and as a joining peer.
+- `Engine.DroppedPickup.Inventory` and `WillowWeapon.DefinitionData` carry net property flags. Installed `ClientAddWeaponToBackpack` is net/client/reliable, and `ServerReadyWeaponFromBackpack`, `ServerThrowWeaponFromBackpack` and `WillowPlayerController:ServerSetWeaponProfileData` are net/server/reliable. All four declare a `WeaponDefinitionData` parameter. These are native inventory and profile synchronization boundaries. Their verified payload shapes have no Pandora Reforged identity or roll fields.
+- `Engine.Weapon.InstantHitDamage` and `FireInterval`, and `WillowWeapon.ClipSize`, `NormalizedInstantHitDamage` and `ReplicatedWeaponCardModifierValues` are declared with network flags. Validate who actually receives them, when they are sent, what rebuilding a local inventory weapon does, and whether client firing, host damage and cards agree. A net flag supplies no save durability or co-op transfer proof. [Unreal property flag reference](https://github.com/EliotVU/Unreal-Library/blob/ff7cfad9d04b47d2535be39f125690c79e5745fc/src/UnrealFlags.cs)
+- SDK hooks provide local observation and code execution. No supported Willow1 transport for arbitrary versioned weapon metadata or peer capability negotiation was verified. Evaluate native replication first. Approve a custom transport only after verifying its delivery, ordering, late join, reconnect, compatibility and ownership-transfer semantics. An unsupported or ambiguous session should leave mod application disabled and log the cause.
+
+## Proposed Phase 01B and open work
+
+Following owner approval, start with a read-only runtime trace to establish the call order, the authority context, the serial collision and candidate carrier behavior. Before any experimental randomization, verify a reliable identity and a feasible transfer path. Before any gameplay write, confirm a per-instance application boundary for each target attribute and a way to avoid modifying its shared definitions.
+
+If those gates clear, build the small Willow1 adapter and game-independent rolling logic described in the [architecture](ARCHITECTURE.md). Use verified host-only generation and one immutable roll per weapon. A seeded RNG for offline tests must be injectable and advance per eligible weapon rather than deriving the roll from parts. Validate finite damage and fire-rate values and integer magazine capacity. Apply from a captured baseline to avoid compounding. Choose narrow test ranges once the actual baseline and limits are measured.
+
+Add configurable diagnostics for generation source, hosting role, item identity, weapon type/level, vanilla values, rolled values, effective values, reapplication, persistence and synchronization decisions. Use bounded sampling for repeated hook events. The [acceptance log](PHASE-01-ACCEPTANCE.md) records the current test state.
+
+The principal unresolved questions are which enemy and chest generation paths produce observable finalized weapons, which attributes can be changed with predictable effects in each firing mode, and whether a supported identity persists through rebuilding and ownership transfers. Live save, inventory, bank, client replica and trade behavior remain unverified. Phase 01B gameplay and Phase 01C persistence both depend on resolving the relevant gaps and obtaining owner approval.

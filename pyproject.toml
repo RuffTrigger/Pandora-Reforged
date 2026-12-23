@@ -1,0 +1,6 @@
+[project]
+name = "pandora-reforged"
+version = "0.1.0a0"
+description = "A procedural ARPG-inspired loot overhaul for Borderlands GOTY Enhanced using PythonSDK."
+readme = "README.md"
+requires-python = ">=3.14"
